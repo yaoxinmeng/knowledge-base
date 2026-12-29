@@ -72,6 +72,8 @@ class UpstreamTimeoutError(UpstreamError):
 
 `app/clients/payments.py`:
 ```python
+from typing import Any
+
 import httpx
 
 from app.core.exceptions import NotFoundError, UpstreamError, UpstreamTimeoutError
@@ -81,7 +83,7 @@ class PaymentsClient:
     def __init__(self, http: httpx.AsyncClient) -> None:
         self._http = http
 
-    async def get_payment(self, payment_id: str) -> dict:
+    async def get_payment(self, payment_id: str) -> dict[str, Any]:
         try:
             response = await self._http.get(f"/payments/{payment_id}")
             response.raise_for_status()
@@ -93,7 +95,8 @@ class PaymentsClient:
             raise UpstreamError("Payments service returned an error") from error
         except httpx.RequestError as error:
             raise UpstreamError("Payments service is unreachable") from error
-        return response.json()
+        payment: dict[str, Any] = response.json()
+        return payment
 ```
 
 `app/api/error_handlers.py`:
@@ -179,19 +182,22 @@ async def handle_unexpected_error(request: Request, error: Exception) -> JSONRes
 
 
 def register_error_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(AppError, handle_app_error)
-    app.add_exception_handler(RequestValidationError, handle_invalid_request)
-    app.add_exception_handler(Exception, handle_unexpected_error)
+    app.exception_handler(AppError)(handle_app_error)
+    app.exception_handler(RequestValidationError)(handle_invalid_request)
+    app.exception_handler(Exception)(handle_unexpected_error)
 ```
 
 `app/api/middleware.py`:
 ```python
 from uuid import uuid4
 
-from fastapi import Request
+from fastapi import Request, Response
+from starlette.middleware.base import RequestResponseEndpoint
 
 
-async def add_request_id(request: Request, call_next):
+async def add_request_id(
+    request: Request, call_next: RequestResponseEndpoint
+) -> Response:
     request.state.request_id = str(uuid4())
     response = await call_next(request)
     response.headers["X-Request-ID"] = request.state.request_id

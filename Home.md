@@ -4,6 +4,18 @@
 - [[CIDR]] - how IP address blocks are written and split
 - [[Network]] - three-tier network design, subnet sizing and routing
 
+## Dependencies
+### Python
+- [[FastAPI]] - HTTP endpoints, dependencies, startup and shutdown
+- [[Pydantic]] - checking input and output data, and reading settings
+- [[HTTPX]] - calling other APIs, with timeouts, retries and tests
+- [[SQLAlchemy]] - database models, sessions and queries
+- [[Alembic]] - changing database tables with migrations
+- [[uv]] - installing packages, locking versions, CI and Docker
+- [[Ruff]] - finding mistakes and formatting code
+- [[mypy]] - checking type hints
+- [[pytest]] - settings, fixtures and tests with several inputs
+
 ## Design Patterns
 ### Python Backend
 - [[Project Layout]] - which folder each kind of code belongs in, and what may import what
