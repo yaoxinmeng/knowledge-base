@@ -1,3 +1,6 @@
+## CICD
+- [[Argo CD]] - deploying to Kubernetes by committing an image tag to a config repo
+
 ## Cloud
 ### AWS
 - [[VPCs]] - how VPCs, subnets and route tables fit together
