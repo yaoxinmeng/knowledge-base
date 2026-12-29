@@ -8,7 +8,7 @@ app/
 	services/     application logic
 	clients/      calls to external APIs
 	db/           raw SQL and table operations
-	utils/        shared helper functions
+	utils/        helpers that work in any application
 ```
 
 These are the common folders. Specific applications may add others.
@@ -17,22 +17,22 @@ These are the common folders. Specific applications may add others.
 
 | Folder       | Contains                                                                          | Needed when             |
 | ------------ | --------------------------------------------------------------------------------- | ----------------------- |
-| `core/`      | App-wide setup: environment variables, logging, auth, SSL, exceptions             | Always                  |
+| `core/`      | Setup specific to this application: environment variables, logging, auth, SSL, exceptions | Always                  |
 | `api/`       | Middleware, routers, `dependencies.py` and `error_handlers.py` ([[Error Handling]]) | The app is a REST server |
 | `contracts/` | ABCs, Protocols, and models (Pydantic `BaseModel`, dataclass or `TypedDict`)      | Always                  |
 | `services/`  | The core application logic                                                        | Always                  |
 | `clients/`   | Calls to external APIs                                                            | The app calls other services |
 | `db/`        | All raw SQL and table operations                                                  | The app has a database  |
-| `utils/`     | Common functions used across the code base, e.g. math, string formatting          | Helpers are shared      |
+| `utils/`     | Helpers that know nothing about this application, e.g. math, string formatting    | Helpers are shared      |
 
 ## Import rules
 These rules prevent circular imports between folders: every import points one way.
 
 | Folder            | Can import from                                             |
 | ----------------- | ----------------------------------------------------------- |
-| `core/`           | Itself only                                                 |
+| `core/`           | Itself, `utils/`                                            |
 | `contracts/`      | Itself only                                                 |
-| `utils/`          | `core/`                                                     |
+| `utils/`          | Nothing in the app, including other files in `utils/`       |
 | `clients/`, `db/` | `core/`, `contracts/`, `utils/`                             |
 | `services/`       | Every folder except `api/`                                  |
 | `api/`            | `services/`, `contracts/`, `core/`, `utils/`                |
@@ -54,7 +54,8 @@ The diagram leaves out `core/` and `utils/`, and the direct imports of `contract
 
 - **Services do not import from `api/`**, so the same logic can run from a REST endpoint, a scheduled job or a command line.
 - **`clients/` and `db/` do not import each other.** Work that needs both belongs in a service.
-- **The rules do not cover files inside one folder.** Two services that import each other still make a circular import. Move the shared part into a third file.
+- **`utils/` files do not import each other**, so you can copy any one of them into another application and it still works.
+- **In the other folders, the rules do not cover files inside one folder.** Two services that import each other still make a circular import. Move the shared part into a third file.
 
 ## How a service gets its client
 The service calls the client in both cases, including when the call needs the output of earlier logic. The difference is who creates the client.
@@ -69,6 +70,6 @@ The service calls the client in both cases, including when the call needs the ou
 `clients/` and `db/` play the same role as a DAO (Data Access Object) in Java: they hide where data comes from. `db/` is the closer match, since a DAO usually wraps a database. A wrapper around an external API is often called a *gateway*.
 
 ## Easy to mix up
-- **`core/` or `utils/`:** app-wide setup (settings, logging, exceptions) goes in `core/`. Helper functions go in `utils/`. If a file in `core/` needs a helper from `utils/`, keep the helper in `core/`, since `core/` cannot import `utils/`.
+- **`core/` or `utils/`:** ask whether you could copy the file into another application unchanged. If you could, it goes in `utils/`. If not, it is specific to this application. App-wide setup goes in `core/`, and its behaviour usually depends on environment variables. Business logic goes in `services/`. A helper that needs a setting can still go in `utils/` if it takes the value as an argument instead of importing `core/config.py`.
 - **`core/auth.py`:** it can check a token, but it cannot look up a user, since that needs `db/` or `clients/`. Put the lookup in a service.
 - **`logging.py` and `ssl.py` share names with standard library modules.** This is safe when you import them as `app.core.logging`. Running a file inside `core/` directly, e.g. `python app/core/config.py`, makes `import logging` pick up your file instead. Use `python -m app.core.config`.
