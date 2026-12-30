@@ -1,5 +1,6 @@
 ## CICD
 - [[Argo CD]] - deploying to Kubernetes by committing an image tag to a config repo
+- [[Release Strategies]] - four ways to get a change from merge request to production, with pros and cons
 
 ## Cloud
 ### AWS
